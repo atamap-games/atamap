@@ -9,7 +9,7 @@ import { createQrSvg } from './qr.js';
 import { createTimer } from './timer.js';
 import { NEAR, CLOSE } from './score.js';
 import { streamWordResult, VIEWER_COLOR } from './stream.js';
-import { popIn, dropIn, slideIn, burstAt, shake, bump, confetti, reduced, moveSpotlight } from './fx.js';
+import { popIn, slideIn, burstAt, shake, bump, confetti, reduced, moveSpotlight, answerDrop, flyIn, crownDrop, rubberIn } from './fx.js';
 import { sfx, drumroll, duckBgm } from './sound.js';
 
 const screen = document.querySelector('[data-screen="cast"]');
@@ -266,7 +266,7 @@ function renderWaiting() {
   const people = el('p', 'cast__people');
   info.append(lead, sub, words, people);
   part('info').replaceChildren(info);
-  popIn(lead, { from: 'scale(0.5) rotate(-4deg)' });
+  rubberIn(lead);
   chips.forEach((chip, i) => popIn(chip, { delay: 300 + i * 80 }));
   if (view.mode === 'cast') sfx(phase === 'make' ? 'topic' : 'select');
   view.lastDone = -1;
@@ -351,7 +351,7 @@ function renderWord() {
   const stats = el('div', 'cast__stats');
   info.append(wordText, stats);
   part('info').replaceChildren(info);
-  popIn(wordText, { from: 'scale(0.4) rotate(-6deg)' });
+  rubberIn(wordText);
 
   Object.assign(view, { result, map, rings, blobs, named, answerPin, layout, stats, placed });
   renderStats(false);
@@ -450,11 +450,10 @@ function finishAnswer(animate) {
   renderStats(true);
   applyButtons();
   if (!animate) return;
-  dropIn(answerPin);
-  map.querySelectorAll('.ring').forEach((ring, i) => popIn(ring, { delay: 450 + i * 120, from: 'scale(0)', base: 'translate(-50%, -50%)' }));
-  named.forEach(([pin], i) => popIn(pin, { delay: 700 + i * 120, from: 'scale(0)' }));
-  later(450, () => {
-    burstAt(answerPin?.querySelector('.pin__dot'), { count: 16, spread: 70, stars: true });
+  // 答えが勢いよく落ちてきてドーン！（マップがへこみ、光って、輪がはじける）
+  const impact = answerPin ? answerDrop(answerPin, map, view.result.answer) : 0;
+  named.forEach(([pin], i) => popIn(pin, { delay: impact + 450 + i * 120, from: 'scale(0)' }));
+  later(impact, () => {
     if (view.mode === 'cast') sfx('reveal');
   });
   later(900, () => {
@@ -474,7 +473,7 @@ function renderRanking() {
   const list = end ? view.ranking ?? [] : view.ranking ?? [];
   const board = el('div', 'cast__board');
   const title = el('p', 'cast__board-title', end ? '最終ランキング' : '合計ランキング');
-  const rows = el('ol', 'cast__rank');
+  const rows = el('ol', `cast__rank${end ? ' cast__rank--end' : ''}`);
   const items = list.map((r) => {
     const row = el('li', `cast__row${r.rank === 1 ? ' is-top' : ''}`);
     row.append(
@@ -515,7 +514,9 @@ function renderRanking() {
     if (view.mode === 'cast') sfx('sparkle');
   }
   part('info').replaceChildren(info);
-  items.forEach((row, i) => slideIn(row, { delay: 200 + i * 90 }));
+  items.forEach((row, i) => flyIn(row, { delay: 200 + i * 90 }));
+  // 最後のランキングでは、1位の札に王冠が落ちてくる
+  if (end) items.filter((row) => row.classList.contains('is-top')).forEach((row, i) => crownDrop(row, { delay: 650 + i * 120 }));
   // 入りきらない行は出さない（画面をスクロールさせないため）
   requestAnimationFrame(() => fitRows(rows, '.cast__row'));
   stopWatching = watchResize(rows, () => fitRows(rows, '.cast__row'));

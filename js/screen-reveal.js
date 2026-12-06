@@ -3,14 +3,14 @@
 //   2. みんなの予想のピンを、0.5秒ごとに1本ずつ出す（主役はここでコメントできる）
 //   3. 出そろったら、主役が「答えを見る！」を押す
 //   4. ドキドキの演出（スポットライトがマップの上を動き、だんだんゆっくりになって答えの場所で止まる）
-//   5. 答えのピンが落ちてきて、3点・1点の輪が広がり、点数が出る。かなり遠い人には全員「そこ置く!?」
-// 5つ終わったら、主役が「結果を見る」を押す。ラウンドの結果を、下の順位から1人ずつ出し、
-// 最後に「1位は…？」（ドキドキ）のあと、1位を発表する（紙ふぶき・ファンファーレ）。
+//   5. 答えのピンが落ちてきてドーン！3点・1点の輪がはじけ、点数の札が1枚ずつ裏返る。かなり遠い人には全員「そこ置く!?」
+// 5つ終わったら、主役が「結果を見る」を押す。ラウンドの結果を、下の順位から1人ずつ（右から飛びこむ）出し、
+// 最後に「1位は…？」（ドキドキ）のあと、1位を発表する（王冠が落ちてくる・紙ふぶき）。
 import { showScreen, el } from './ui.js';
 import { createMap, createPin, placePinsApart, watchResize, ANSWER_LABEL } from './mapview.js';
 import { playerById } from './game.js';
 import { wordResult, roundPoints, biggestMiss, gradeName, NEAR, CLOSE } from './score.js';
-import { popIn, dropIn, slideIn, burstAt, shake, haptic, reduced, moveSpotlight, confetti } from './fx.js';
+import { popIn, rubberIn, burstAt, shake, haptic, reduced, moveSpotlight, confetti, sproutPin, answerDrop, ANSWER_IMPACT_MS, flipTo, flyIn, stampIn, crownDrop } from './fx.js';
 import { sfx, drumroll, stopDrumroll, duckBgm } from './sound.js';
 
 const screen = document.querySelector('[data-screen="reveal"]');
@@ -240,7 +240,7 @@ function renderWord() {
   part('scores').replaceChildren(...chips.map(([chip]) => chip));
 
   Object.assign(view, { result, map, rings, guessPins, answerPin, chips, layout });
-  popIn(part('word'), { from: 'scale(0.4) rotate(-6deg)' });
+  rubberIn(part('word'));
 
   if (view.answerShown) {
     // もう答えを出したあと（途中から開いたときなど）：全部すぐに出す
@@ -288,12 +288,13 @@ function startPins({ cue = true } = {}) {
   });
 }
 
-// 予想のピンを出す
+// 予想のピンを出す（地面からにょきっと生える）
 function showGuess(pin, animate) {
   pin.hidden = false;
   view.layout();
   if (animate) {
-    popIn(pin, { from: 'scale(0)' });
+    const entry = view.guessPins.find(([p]) => p === pin);
+    sproutPin(pin, view.map, entry?.[1].pos ?? { x: 50, y: 50 });
     haptic(6);
     sfx('pin', view.guessPins.filter(([p]) => !p.hidden).length - 1);
   }
@@ -350,26 +351,35 @@ function finishAnswer(animate) {
   shouts.forEach((shout) => (shout.hidden = false));
   if (answerPin) answerPin.hidden = false;
   view.layout();
-  // 点数を入れる
-  for (const [chip, r] of chips) {
-    chip.hidden = false;
+  // 点数を入れる（演出のときは、答えが落ちたあとに1枚ずつ裏返して入れる）
+  const compact = result.results.length > 4;
+  const fill = (chip, r) => {
     chip.classList.remove('score-chip--pending');
     chip.classList.add(`score-chip--p${r.points}`);
-    const compact = result.results.length > 4;
     chip.lastElementChild.textContent = r.pos ? `${compact ? '' : `${gradeName(r.points)} `}+${r.points}` : `${compact ? '' : '置かず '}+0`;
+  };
+  for (const [chip, r] of chips) {
+    chip.hidden = false;
+    if (!animate) fill(chip, r);
   }
   applyButton();
   if (!animate) return;
 
-  dropIn(answerPin);
-  map.querySelectorAll('.ring').forEach((ring, i) => popIn(ring, { delay: 450 + i * 120, from: 'scale(0)', base: 'translate(-50%, -50%)' }));
-  later(450, () => {
-    burstAt(answerPin?.querySelector('.pin__dot'), { count: 16, spread: 70, stars: true });
+  // 答えが勢いよく落ちてきてドーン！（マップがへこみ、光って、輪がはじける）
+  const impact = answerPin ? answerDrop(answerPin, map, result.answer) : 0;
+  later(impact, () => {
     haptic([30, 30, 60]);
     sfx('reveal');
   });
-  chips.forEach(([chip], i) => popIn(chip, { delay: 700 + i * 70 }));
-  later(900, () => {
+  // 点数の札：1枚ずつくるっと裏返る。ど真ん中の札は星がはじける
+  const step = compact ? 120 : 200;
+  chips.forEach(([chip, r], i) => {
+    later(impact + 420 + i * step, () => flipTo(chip, () => {
+      fill(chip, r);
+      if (r.points === 3) burstAt(chip, { count: 10, spread: 40, stars: true });
+    }));
+  });
+  later(impact + 650, () => {
     const bullseye = guessPins.filter(([, r]) => r.points === 3);
     bullseye.forEach(([pin]) => burstAt(pin.querySelector('.pin__dot'), { count: 10, spread: 40, stars: true }));
     if (bullseye.length) sfx('sparkle');
@@ -417,7 +427,7 @@ function renderSummary() {
   const missText = el('p', 'summary__miss', miss ? `いちばんズレたのは「${miss.word}」。${main.name}さん、ひとこと説明を！` : '');
   missText.hidden = true;
   part('summary').replaceChildren(list, missText);
-  popIn(part('word'), { from: 'scale(0.4) rotate(-6deg)' });
+  rubberIn(part('word'));
   applyButton();
 
   // 下の順位から1人ずつ出す（場所はとっておき、順番に見せる）
@@ -427,14 +437,14 @@ function renderSummary() {
   const start = 500;
   others.forEach((r, i) => later(start + i * RANK_INTERVAL, () => {
     r.row.classList.remove('is-waiting');
-    slideIn(r.row);
+    flyIn(r.row);
     sfx('rankRow', i);
   }));
   // 1位の前：「1位は…？」とドキドキ
   const drumAt = start + others.length * RANK_INTERVAL;
   later(drumAt, () => {
     part('word').textContent = nobody ? 'そして…' : '1位は…？';
-    popIn(part('word'), { from: 'scale(0.6)' });
+    rubberIn(part('word'));
     duckBgm(RANK_DRUM_MS + 2500, 0.15);
     drumroll(RANK_DRUM_MS, 'rankDrum');
   });
@@ -445,16 +455,21 @@ function renderSummary() {
     part('word').textContent = nobody ? '全員0点…！' : tops.length > 1 ? `1位は${tops.length}人！` : `1位は${tops[0].name}さん！`;
     // 名前が長いときは、1行に入るように文字を小さくする
     part('word').classList.toggle('reveal__word--long', part('word').textContent.length > 9);
-    popIn(part('word'), { from: 'scale(2)' });
-    tops.forEach((r, i) => popIn(r.row, { delay: i * 120, from: 'scale(1.6) rotate(-4deg)' }));
     haptic([30, 30, 80]);
     if (nobody) {
+      popIn(part('word'), { from: 'scale(2)' });
+      tops.forEach((r, i) => popIn(r.row, { delay: i * 120, from: 'scale(1.6) rotate(-4deg)' }));
       sfx('rankZero');
       tops.forEach((r) => shake(r.row));
     } else {
+      // 見出しがハンコのように押され、1位の札がどんっと出て、王冠が上から落ちてきて乗る
+      stampIn(part('word'));
+      tops.forEach((r, i) => stampIn(r.row, { delay: 120 + i * 80 }));
       sfx('rankTop');
+      later(420, () => shake(list));
+      tops.forEach((r, i) => crownDrop(r.row, { delay: 420 + i * 120 }));
       later(150, () => tops.forEach((r) => burstAt(r.row.querySelector('.summary__points'), { count: 18, spread: 80, stars: true })));
-      later(200, () => confetti({ duration: 2200, count: 90 }));
+      later(840, () => confetti({ duration: 2200, count: 90 }));
     }
     view.stage = 'summary';
     applyButton();

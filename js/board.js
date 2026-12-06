@@ -9,7 +9,7 @@
 // 座標は x：左 0 → 右 100、y：上 0 → 下 100（マップの見たままの向き）。
 import { el } from './ui.js';
 import { createMap, createPin, fitLabel } from './mapview.js';
-import { popIn, ripple, haptic, stamp } from './fx.js';
+import { popIn, haptic, stamp, landPin, dropPin, liftPin, reduced } from './fx.js';
 import { sfx } from './sound.js';
 
 // 指で隠れないよう、ドラッグ中のピンは指より少し上に出す（px）
@@ -93,6 +93,10 @@ export function createBoard(root, topic, { onChange } = {}) {
     const start = { x: event.clientX, y: event.clientY };
     const lift = event.pointerType === 'mouse' ? 0 : TOUCH_LIFT;
     let ghost = null;
+    // 動かす向きにかたむける（止まったら、まっすぐにもどす）
+    let lastX = start.x;
+    let tilt = 0;
+    let tiltTimer = 0;
 
     const pointOf = (ev) => ({ x: ev.clientX, y: ev.clientY - lift });
 
@@ -101,12 +105,23 @@ export function createBoard(root, topic, { onChange } = {}) {
       if (!ghost) {
         if (distance(start, ev) < TAP_SLOP) return;
         ghost = makeGhost(word);
+        liftPin(ghost, lift);
         word.pin?.classList.add('is-dragging');
         word.chip.classList.add('is-dragging');
         select(null);
       }
       const point = pointOf(ev);
       moveGhost(ghost, point);
+      if (!reduced()) {
+        tilt = Math.max(-12, Math.min(12, tilt * 0.6 + (ev.clientX - lastX) * 0.9));
+        ghost.style.rotate = `${tilt.toFixed(1)}deg`;
+        window.clearTimeout(tiltTimer);
+        tiltTimer = window.setTimeout(() => {
+          tilt = 0;
+          if (ghost) ghost.style.rotate = '0deg';
+        }, 90);
+      }
+      lastX = ev.clientX;
       map.classList.toggle('is-over', Boolean(toMapPos(point)));
     };
 
@@ -124,12 +139,14 @@ export function createBoard(root, topic, { onChange } = {}) {
         if (!cancelled) select(selected === word ? null : word);
         return;
       }
+      window.clearTimeout(tiltTimer);
       ghost.remove();
+      ghost = null;
       if (cancelled) return;
 
       const pos = toMapPos(pointOf(ev));
       if (pos) {
-        place(word, pos);
+        place(word, pos, { dragged: true });
       } else {
         unplace(word);
       }
@@ -144,7 +161,7 @@ export function createBoard(root, topic, { onChange } = {}) {
 
   // ---------- 置く・戻す・選ぶ ----------
 
-  function place(word, pos) {
+  function place(word, pos, { dragged = false } = {}) {
     word.pos = pos;
     if (!word.pin) {
       word.pin = makePin(word);
@@ -155,9 +172,9 @@ export function createBoard(root, topic, { onChange } = {}) {
     word.pin.style.top = `${pos.y}%`;
     setChipPlaced(word, true);
     layoutPin(word);
-    // ぽんっと置かれて、波紋が広がる
-    popIn(word.pin, { from: 'scale(0.2)' });
-    ripple(map, pos);
+    // 持ち上げて動かしたときは、ぎゅっとつぶれて着地。選んで置いたときは、上から落ちてきてぺたっ
+    if (dragged) dropPin(word.pin, map, pos);
+    else landPin(word.pin, map, pos);
     haptic(8);
     sfx('place');
     // 選んで置いたときは、選んでいる印を消す
@@ -277,6 +294,18 @@ export function createBoard(root, topic, { onChange } = {}) {
       select(null);
       map.classList.add('is-locked');
       if (stampText) stamp(map, stampText);
+      // ハンコが押されたあと、ピンがまん中に近い順に、ぽんっと水色になる
+      if (!reduced()) {
+        const placed = words.filter((w) => w.pin && w.pos);
+        placed.sort((a, b) => Math.hypot(a.pos.x - 50, a.pos.y - 50) - Math.hypot(b.pos.x - 50, b.pos.y - 50));
+        placed.forEach((w, i) => {
+          w.pin.classList.add('is-lock-wait');
+          window.setTimeout(() => {
+            w.pin.classList.remove('is-lock-wait');
+            w.pin.animate([{ scale: '1.4' }, { scale: '1' }], { duration: 260, easing: 'ease-out' });
+          }, (stampText ? 340 : 0) + i * 70);
+        });
+      }
       tray.classList.add('is-locked');
       trayDone.replaceChildren(message);
       if (note) trayDone.append(el('span', 'tray__sub', note));
