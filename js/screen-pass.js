@@ -1,6 +1,6 @@
 // スマホを次の人に渡す画面。前の人の画面を見せないために、あいだにはさむ。
 import { showScreen, el } from './ui.js';
-import { popIn, burstAt, shake, reduced } from './fx.js';
+import { rubberIn, burstAt, shake, reduced } from './fx.js';
 import { sfx } from './sound.js';
 
 const screen = document.querySelector('[data-screen="pass"]');
@@ -30,7 +30,7 @@ export function showPass({ player, step, text, note = '', topic = null, topicLab
   card.hidden = !topic;
   if (topic) fillTopicCard(card, topic, topicLabel);
   showScreen('pass');
-  popIn(part('name').parentElement, { delay: 120, from: 'scale(0.3) rotate(-10deg)' });
+  rubberIn(part('name').parentElement, { delay: 120 });
   if (topic) announceTopic(card, { delay: 450 });
   return new Promise((resolve) => {
     resolveCurrent = resolve;
@@ -82,6 +82,8 @@ export function announceTopic(card, { delay = 0 } = {}) {
     ],
     { duration: 520, delay, easing: 'cubic-bezier(0.3, 0.8, 0.3, 1)', fill: 'backwards' },
   );
+  // 札が落ちてきたところで、お題の名前がびよーんと伸び縮みして出る
+  rubberIn(card.querySelector('.topic-card__title'), { delay: delay + 240 });
   window.setTimeout(() => {
     sfx('topic');
     // 画面ごとゆらすと、画面のはしが外へはみ出すので、お題のまわりだけをゆらす

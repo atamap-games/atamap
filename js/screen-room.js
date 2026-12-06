@@ -2,7 +2,7 @@
 import { showScreen, showToast, el } from './ui.js';
 import { createQrSvg } from './qr.js';
 import { createTimer } from './timer.js';
-import { popIn, burstAt, bump } from './fx.js';
+import { popIn, burstAt, bump, slideWave } from './fx.js';
 import { NAME_MAX } from './game.js';
 import { normalizeCode, CODE_LENGTH, MIN_PLAYERS, MAX_PLAYERS } from './room.js';
 
@@ -38,6 +38,7 @@ export function askEntry({ mode, code = '', error = '' }) {
     ? (code ? `部屋「${code}」に入ります` : '部屋の番号と、あなたの名前を入れてね')
     : 'あなたの名前を入れてね（ホストになります）';
   entryPart('go').disabled = false;
+  entryPart('go').textContent = goText();
   entryPart('code-field').hidden = !joining || Boolean(code);
   // 部屋を作るときだけ、遊び方（友だちと／配信で）をえらぶ
   entryPart('type-field').hidden = joining;
@@ -58,7 +59,7 @@ export function setEntryBusy(busy) {
 }
 
 function goText() {
-  if (entryMode === 'join') return '入る';
+  if (entryMode === 'join') return '部屋に入る';
   return entryType === 'stream' ? '配信の部屋を作る' : '部屋を作る';
 }
 
@@ -199,12 +200,15 @@ export function showLobby({ code, url, members, uid, isHost, timeOn, topicMode =
   const shown = stream ? members.slice(0, 24) : members;
   const chips = shown.map((m) => memberChip(m, { isMe: m.uid === uid, isHost: m.isHost }));
   lobbyPart('members').replaceChildren(...chips);
+  // 新しく入った人の名札は、右からすべりこんで手をふる。いっしょに入った人は少しずつずらす。人数の数字も弾む
+  let fresh = 0;
   shown.forEach((m, i) => {
     if (lobbySeen.has(m.uid)) return;
     lobbySeen.add(m.uid);
-    popIn(chips[i], { from: 'scale(0.2) rotate(-12deg)' });
-    if (m.uid !== uid) window.setTimeout(() => burstAt(chips[i], { count: 8, spread: 36 }), 250);
+    slideWave(chips[i], { delay: fresh * 90 });
+    fresh += 1;
   });
+  if (fresh) window.setTimeout(() => bump(lobbyPart('count')), 300);
 
   // 制限時間：ホストだけが変えられる
   for (const [key, on] of [['time-on', true], ['time-off', false]]) {

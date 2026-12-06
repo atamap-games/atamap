@@ -24,6 +24,10 @@
   --pink: #E5007F;
   --sky: #19B4F0;
   --purple: #6E36E0;
+  /* 黒の背景は使わない（2026-11-11 ユーザーの希望）。濃い背景には、この紫を使う */
+  --deep: #6E36E0;
+  --deep-lip: #4A1FA8;
+  --dim: rgba(74, 31, 168, 0.45);
   --on-color: #FFFFFF;
   --shade: rgba(22, 22, 22, 0.18);
   /* 黄色の地に置いた白い紙の、下にのぞくふち */
@@ -653,6 +657,15 @@ button {
   opacity: 0.3;
 }
 
+/* ロックしたとき、ハンコのあとに順に水色にするピンは、それまで元の色のまま */
+.map--board.is-locked .pin.is-lock-wait .pin__dot {
+  background: var(--pin-color, var(--primary));
+}
+
+.map--board.is-locked .pin.is-lock-wait .pin__label {
+  border-color: var(--pin-color, var(--primary));
+}
+
 .pin--ghost {
   position: fixed;
   z-index: 20;
@@ -933,7 +946,7 @@ button {
 }
 
 .segmented__item.is-on {
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
 }
 
@@ -1428,8 +1441,8 @@ button {
 
 .pin--answer .pin__label {
   bottom: 15px;
-  border-color: var(--ink);
-  background: var(--ink);
+  border-color: var(--primary-deep);
+  background: var(--primary);
   color: var(--on-color);
 }
 
@@ -1568,6 +1581,7 @@ button {
 
 .summary__row,
 .rank-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1682,6 +1696,141 @@ button {
   .award__winner {
     font-size: 0.9375rem;
   }
+}
+
+/* ---------- 最終結果の表彰台（上の3人） ----------
+   空いている高さいっぱいに広がり、台の高さはその中の割合（--k）で決める。
+   並びは左から 2番目・1番目・3番目 */
+.podium {
+  --who-h: 2.7rem;
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 84px;
+  max-height: 18rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  /* 1位の王冠が乗るぶんの空き */
+  --crown-room: 14px;
+  padding: var(--crown-room) 4px 0;
+  list-style: none;
+}
+
+.podium__place {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.podium__place--1 { grid-column: 2; }
+.podium__place--2 { grid-column: 1; }
+.podium__place--3 { grid-column: 3; }
+
+.podium__who {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  margin-bottom: 4px;
+  transform-origin: 50% 100%;
+}
+
+.podium__name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 9px 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--paper-lip);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 名前の前に、その人の色の丸 */
+.podium__name::before {
+  content: "";
+  flex: none;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--player-color);
+}
+
+.podium__points {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  line-height: 1.1;
+}
+
+.podium__block {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  height: calc((100cqh - var(--crown-room, 14px) - var(--who-h)) * var(--k, 0.5));
+  min-height: 16px;
+  padding-top: 2px;
+  border-radius: 12px 12px 0 0;
+  background: var(--block-color, var(--purple));
+  /* 下のほうを少し暗く、てっぺんに白いつや */
+  box-shadow: inset 0 -7px 0 rgba(22, 22, 22, 0.16), inset 0 3px 0 rgba(255, 255, 255, 0.35);
+  color: var(--on-color);
+  overflow: hidden;
+  transform-origin: 50% 100%;
+}
+
+.podium__place[data-rank="1"] { --block-color: var(--primary); }
+.podium__place[data-rank="2"] { --block-color: var(--accent); }
+.podium__place[data-rank="3"] { --block-color: var(--mint); }
+
+.podium__rank {
+  font-family: var(--font-display);
+  font-size: clamp(0.875rem, 15cqh, 2.75rem);
+  line-height: 1.1;
+  text-shadow: 0 2px 0 rgba(22, 22, 22, 0.25);
+}
+
+.podium__rank small {
+  font-size: 0.5em;
+}
+
+/* 1位：名札を少し大きく。王冠は名札の上のまん中に乗る */
+.podium__place[data-rank="1"] .podium__name {
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--paper-lip), 0 0 0 2px var(--ink);
+}
+
+.podium__who .fx-crown {
+  left: 50%;
+  top: -17px;
+  width: 26px;
+  height: 21px;
+  translate: -50% 0;
+  rotate: none;
+}
+
+/* 4位から下は、表彰台の下に小さく並べる */
+.ranking--rest .rank-row {
+  padding-block: 3px;
+  font-size: 0.875rem;
+}
+
+.ranking--rest .rank-row__points {
+  font-size: 0.9375rem;
 }
 
 /* ---------- 別窓（遊び方など） ---------- */
@@ -1820,7 +1969,7 @@ button {
   max-width: calc(100% - 32px);
   padding: 12px 18px;
   border-radius: 14px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
   font-size: 0.9375rem;
   font-weight: 700;
@@ -2050,7 +2199,7 @@ body::before {
 }
 
 .pass__card .pass__note {
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
 }
 
@@ -2257,7 +2406,7 @@ body::before {
   margin-top: 14px;
   padding: 0 8px;
   border-radius: 4px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--yellow);
   font-family: var(--font-display);
   font-weight: 400;
@@ -2308,7 +2457,7 @@ body::before {
 .head__count {
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--yellow);
   font-weight: 900;
 }
@@ -2363,7 +2512,7 @@ body::before {
 /* トップの見本のワード */
 .map__pin {
   border: 0;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
   font-weight: 800;
   box-shadow: none;
@@ -2388,17 +2537,17 @@ body::before {
   font-weight: 900;
 }
 
-/* ピン：自分のワードは黒い札。答え合わせの予想は、その人の色の札 */
+/* ピン：自分のワードは紫の札。答え合わせの予想は、その人の色の札 */
 .pin__dot {
   border: 3px solid var(--surface);
-  background: var(--ink);
+  background: var(--deep);
   box-shadow: 0 0 0 1.5px var(--ink);
 }
 
 .pin__label {
   padding: 2px 10px 3px;
   border: 0;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
   font-weight: 800;
   box-shadow: 0 2px 0 rgba(22, 22, 22, 0.25);
@@ -2609,7 +2758,7 @@ body::before {
 .summary__miss {
   border: 0;
   border-radius: 12px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
   font-weight: 800;
 }
@@ -2720,7 +2869,7 @@ body::before {
 }
 
 .sheet::backdrop {
-  background: rgba(22, 22, 22, 0.6);
+  background: var(--dim);
 }
 
 .share__frame {
@@ -2732,7 +2881,7 @@ body::before {
 .toast {
   border: 0;
   border-radius: 12px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
   font-weight: 800;
   box-shadow: 0 4px 0 rgba(22, 22, 22, 0.3);
@@ -2851,7 +3000,7 @@ body::before {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(22, 22, 22, 0.55);
+  background: var(--dim);
 }
 
 .topic-intro .topic-card {
@@ -3327,6 +3476,120 @@ body::before {
   .btn--primary:not(:disabled):hover {
     filter: brightness(1.05);
   }
+
+  /* 持ち上げたピン：少し浮いて大きく、動かす向きにかたむく（かたむきは js/board.js） */
+  .pin--ghost {
+    translate: 0 -6px;
+    scale: 1.2;
+    transition: rotate 0.12s ease-out;
+  }
+
+  .pin--ghost .pin__dot {
+    box-shadow: 0 0 0 1px rgba(43, 42, 58, 0.3), 0 8px 12px rgba(43, 42, 58, 0.35);
+  }
+
+  /* 持ち上げたピンの元の場所は、空ける */
+  .pin.is-dragging:not(.pin--ghost) {
+    opacity: 0;
+  }
+}
+
+/* 画面の切りかえ（js/ui.js）：前の画面の写しと、その上に広がるマゼンタの丸 */
+.screen-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  isolation: isolate;
+  background: var(--yellow);
+  pointer-events: none;
+}
+
+/* 地のあみ点も写す（body::before と同じ） */
+.screen-ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background-image: radial-gradient(circle, rgba(229, 0, 127, 0.16) 1.6px, transparent 2px);
+  background-size: 11px 11px;
+  -webkit-mask-image: linear-gradient(155deg, #000 0, transparent 28%, transparent 74%, #000 100%);
+  mask-image: linear-gradient(155deg, #000 0, transparent 28%, transparent 74%, #000 100%);
+}
+
+.screen-ghost__screen {
+  position: absolute;
+  margin: 0;
+}
+
+/* 写しの中では、css の動きを最初からやり直さない（止まった形で見せる） */
+.screen-ghost *,
+.screen-ghost *::before,
+.screen-ghost *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.screen-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 14px, transparent 14px 28px),
+    var(--primary);
+  clip-path: circle(0% at 50% 50%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 別窓のうしろの幕は、すっと出す（別窓そのものは js/ui.js でぷにっと広げる） */
+  .sheet[open]::backdrop {
+    animation: backdrop-in 0.22s ease-out;
+  }
+
+  /* ボタン：押したときの「ぷにっ」は js/ui.js で動かすので、形の変化はゆっくりにしない */
+  .btn,
+  .icon-btn {
+    transition-property: box-shadow, background-color;
+  }
+
+  .btn:not(.btn--text),
+  .icon-btn {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* はなしたとき：白い光が左から右へ走る */
+  .btn.is-shine::after,
+  .icon-btn.is-shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0));
+    transform: translateX(-130%) skewX(-20deg);
+    animation: btn-shine 0.45s ease-out forwards;
+    pointer-events: none;
+  }
+
+  /* 白いボタンでは、白い光が見えないので黄色い光にする */
+  .btn--secondary.is-shine::after,
+  .icon-btn.is-shine::after {
+    background: linear-gradient(90deg, rgba(255, 214, 10, 0), rgba(255, 214, 10, 0.7) 50%, rgba(255, 214, 10, 0));
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes btn-shine {
+  to {
+    transform: translateX(330%) skewX(-20deg);
+  }
 }
 
 /* 少し小さい所から大きくなる（下にずらすと、画面の外にはみ出してしまうため） */
@@ -3432,6 +3695,14 @@ body::before {
   pointer-events: none;
 }
 
+.fx-ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--primary);
+  border-radius: 50%;
+}
+
 .fx-bit {
   position: absolute;
   width: 10px;
@@ -3444,6 +3715,61 @@ body::before {
   border: 0;
   border-radius: 0;
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.fx-dust {
+  position: absolute;
+  z-index: 3;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid rgba(22, 22, 22, 0.5);
+  border-radius: 50%;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.fx-shock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  border: 5px solid var(--primary);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.fx-splat {
+  position: absolute;
+  z-index: 5;
+  border-radius: 50%;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+/* 1位の札に乗る王冠（js/fx.js の crownDrop） */
+.fx-crown {
+  position: absolute;
+  left: -9px;
+  top: -15px;
+  z-index: 2;
+  width: 28px;
+  height: 22px;
+  rotate: -16deg;
+  pointer-events: none;
+}
+
+.fx-crown svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .fx-ripple {
@@ -3523,6 +3849,30 @@ body::before {
   .ranking--two .rank-row,
   .summary__list--two .summary__row {
     padding: 2px 8px 2px 13px;
+  }
+
+  /* 表彰台の下の4位から下は、さらに細くして、表彰台に高さをゆずる */
+  .ranking--rest {
+    gap: 5px;
+  }
+
+  .ranking--rest .rank-row {
+    padding-block: 0;
+    font-size: 0.8125rem;
+  }
+
+  .podium {
+    --who-h: 2.35rem;
+    --crown-room: 12px;
+  }
+
+  .podium__name {
+    font-size: 0.75rem;
+  }
+
+  .podium__points {
+    margin-top: 1px;
+    font-size: 0.6875rem;
   }
 
   .sheet__title {
@@ -3606,7 +3956,7 @@ body::before {
   border: 4px solid var(--yellow);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 212, 0, 0) 55%, rgba(255, 212, 0, 0.35));
-  box-shadow: 0 0 0 999px rgba(22, 22, 22, 0.55), 0 0 18px 4px rgba(255, 212, 0, 0.8);
+  box-shadow: 0 0 0 999px var(--dim), 0 0 18px 4px rgba(255, 212, 0, 0.8);
   transform: translate(-50%, -50%);
 }
 
@@ -3912,6 +4262,45 @@ body::before {
   /* 最終結果：賞は4つ横に並べる */
   .awards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* 表彰台：横に広がりすぎないように、まん中に。名札と王冠も大きく */
+  .podium {
+    --who-h: 3.9rem;
+    --crown-room: 1.6rem;
+    width: min(100%, 44rem);
+    max-height: 26rem;
+    margin-inline: auto;
+    gap: 0.6rem;
+  }
+
+  .podium__name {
+    padding: 2px 0.8rem 3px 0.6rem;
+    font-size: 1.25rem;
+  }
+
+  .podium__points {
+    margin-top: 4px;
+    font-size: 1.05rem;
+  }
+
+  .podium__rank {
+    font-size: clamp(1.4rem, 15cqh, 4.2rem);
+  }
+
+  .podium__who .fx-crown {
+    top: -1.55rem;
+    width: 2.4rem;
+    height: 1.9rem;
+  }
+
+  .ranking--rest .rank-row {
+    padding-block: 0.2rem;
+    font-size: 1.1rem;
+  }
+
+  .ranking--rest .rank-row__points {
+    font-size: 1.2rem;
   }
 
   /* 大きなマップでは、軸の言葉と名札も大きく（配信で読めるように） */
@@ -4380,7 +4769,7 @@ body::before {
   justify-self: center;
   padding: 2px 14px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--surface);
   font-size: 0.9375rem;
   font-weight: 800;
@@ -4429,6 +4818,15 @@ body::before {
 .cast__row.is-top {
   box-shadow: inset 8px 0 0 var(--primary), 0 4px 0 var(--paper-lip);
   background: #FFF3C4;
+}
+
+/* 最後のランキング：1位の王冠が乗るぶん、上を空ける */
+.cast__rank--end {
+  padding-top: 14px;
+}
+
+.cast__row.is-top {
+  position: relative;
 }
 
 .cast__row--empty {
@@ -4536,7 +4934,7 @@ body::before {
   z-index: 50;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--surface);
   font-size: 0.75rem;
   font-weight: 800;
@@ -4943,10 +5341,10 @@ body::before {
   gap: 6px;
   padding: 18px 16px 14px;
   border-radius: 20px;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--on-color);
   text-align: center;
-  box-shadow: 0 5px 0 #000;
+  box-shadow: 0 5px 0 var(--deep-lip);
 }
 
 .result-intro__eyebrow {
@@ -5013,7 +5411,7 @@ body::before {
   display: none;
   place-items: center;
   border-radius: inherit;
-  background: var(--ink);
+  background: var(--deep);
   color: var(--yellow);
   font-family: var(--font-display);
   font-size: 1.125rem;
@@ -5021,7 +5419,7 @@ body::before {
 }
 
 .summary__row--top.is-covered {
-  box-shadow: 0 4px 0 #000;
+  box-shadow: 0 4px 0 var(--deep-lip);
 }
 
 .summary__row--top.is-covered .summary__cover {
@@ -5109,4 +5507,9 @@ body::before {
 
 .summary__list--two .summary__cover {
   font-size: 0.9375rem;
+}
+
+/* ラウンドの結果：出番が来るまで、場所だけとっておく */
+.summary__row.is-waiting {
+  visibility: hidden;
 }

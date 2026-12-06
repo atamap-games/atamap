@@ -3,7 +3,7 @@
 import { showScreen, el } from './ui.js';
 import { createMap } from './mapview.js';
 import { createTimer } from './timer.js';
-import { popIn, burstAt, bump } from './fx.js';
+import { popIn, rubberIn, burstAt, bump } from './fx.js';
 import { sfx } from './sound.js';
 
 const screen = document.querySelector('[data-screen="round"]');
@@ -79,9 +79,9 @@ export function showMaking({ key, main, topic, round, rounds, step = '', remaini
 
   showScreen('round');
   if (fresh) {
-    // 演出：主役の名前がどーんと出て、まわりに星がはじける
+    // 演出：主役の名前がびよーんと伸び縮みして出て、まわりに星がはじける
     const name = part('name').parentElement;
-    popIn(name, { delay: 150, from: 'scale(2.2)' });
+    rubberIn(name, { delay: 150 });
     window.setTimeout(() => burstAt(name, { count: 14, spread: 80, stars: true }), 450);
     window.setTimeout(() => sfx('topic'), 200);
   }
